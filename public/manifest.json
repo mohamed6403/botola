@@ -1,0 +1,16 @@
+{
+  "name": "Gridiron Standings",
+  "short_name": "Standings",
+  "description": "Live football league standings.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5F7FA",
+  "theme_color": "#3867D6",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
