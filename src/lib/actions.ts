@@ -40,7 +40,6 @@ export async function saveTeam(prevState: any, formData: FormData) {
       await addTeam(teamData);
     }
     revalidatePath('/', 'page');
-    revalidatePath('/admin', 'page');
     return { success: true };
   } catch (error) {
     return { error: 'Failed to save team.' };
@@ -73,7 +72,6 @@ export async function saveLeague(prevState: any, formData: FormData) {
   try {
     await addLeague(validatedFields.data);
     revalidatePath('/', 'page');
-    revalidatePath('/admin', 'page');
     return { success: true };
   } catch (error) {
     return { error: 'Failed to save league.' };
