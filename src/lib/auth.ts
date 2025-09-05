@@ -33,6 +33,6 @@ export async function deleteSession() {
   cookies().delete(SESSION_COOKIE_NAME);
 }
 
-export function verifyCredentials(email?: string, password?: string) {
+export async function verifyCredentials(email?: string, password?: string) {
   return email === ADMIN_EMAIL && password === ADMIN_PASSWORD;
 }
