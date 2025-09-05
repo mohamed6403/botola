@@ -34,11 +34,11 @@ export async function saveTeam(prevState: any, formData: FormData) {
   
   const { id, ...teamData } = validatedFields.data;
 
-  if (!teamData.logoUrl) {
-    teamData.logoUrl = `https://picsum.photos/40/40?random=${Date.now()}`;
-  }
-
   try {
+    if (!teamData.logoUrl) {
+      teamData.logoUrl = `https://picsum.photos/40/40?random=${Date.now()}`;
+    }
+
     let savedTeam;
     if (id) {
       savedTeam = await dbUpdateTeam(id, teamData as Omit<Team, 'id' | 'gamesPlayed' | 'points'>);
