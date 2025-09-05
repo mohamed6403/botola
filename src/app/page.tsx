@@ -30,11 +30,6 @@ export default async function Home() {
             <Shield className="h-7 w-7" />
             <span>Gridiron Standings</span>
           </Link>
-          <nav>
-            <Link href="/admin" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">
-              Admin Panel
-            </Link>
-          </nav>
         </div>
       </header>
 
