@@ -31,9 +31,9 @@ export default async function Home() {
             <span>Gridiron Standings</span>
           </Link>
           <nav>
-            <Button variant="ghost" asChild>
-              <Link href="/admin">Admin Panel</Link>
-            </Button>
+            <Link href="/admin" className="text-sm font-medium text-muted-foreground transition-colors hover:text-primary">
+              Admin Panel
+            </Link>
           </nav>
         </div>
       </header>
