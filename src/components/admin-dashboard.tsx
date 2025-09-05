@@ -128,28 +128,39 @@ export function AdminDashboard() {
     }
   };
   
+  const renderLoadingSkeletons = () => (
+     <div className="space-y-6">
+      <div className="flex justify-between items-center">
+         <Skeleton className="h-9 w-1/3" />
+       </div>
+       <Card>
+         <CardHeader className="flex flex-row items-center justify-between">
+           <Skeleton className="h-8 w-1/4" />
+           <Skeleton className="h-9 w-32" />
+         </CardHeader>
+         <CardContent>
+           <Skeleton className="h-24 w-full" />
+         </CardContent>
+       </Card>
+       <div>
+         <div className="flex justify-between items-center mb-4">
+           <Skeleton className="h-8 w-1/4" />
+           <Skeleton className="h-10 w-32" />
+         </div>
+         <Card>
+           <CardHeader>
+              <Skeleton className="h-10 w-1/3" />
+           </CardHeader>
+           <CardContent>
+             <Skeleton className="h-40 w-full" />
+           </CardContent>
+         </Card>
+       </div>
+     </div>
+  );
+
   if (loading) {
-      return (
-          <div className="space-y-6">
-              <Skeleton className="h-12 w-1/3" />
-              <Card>
-                <CardHeader>
-                    <Skeleton className="h-8 w-1/4" />
-                </CardHeader>
-                <CardContent>
-                    <Skeleton className="h-24 w-full" />
-                </CardContent>
-              </Card>
-               <Card>
-                <CardHeader>
-                    <Skeleton className="h-8 w-1/4" />
-                </CardHeader>
-                <CardContent>
-                    <Skeleton className="h-40 w-full" />
-                </CardContent>
-              </Card>
-          </div>
-      )
+      return renderLoadingSkeletons();
   }
 
   return (

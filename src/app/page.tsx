@@ -76,7 +76,7 @@ export default function Home() {
         {loading ? (
            <Card>
             <CardContent className="p-2 sm:p-4 space-y-4">
-                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full sm:w-1/3" />
                 <Skeleton className="h-60 w-full" />
             </CardContent>
            </Card>
