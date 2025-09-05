@@ -22,6 +22,12 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: '**.wikipedia.org',
+        port: '',
+        pathname: '/**',
+      }
     ],
   },
 };
