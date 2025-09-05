@@ -73,7 +73,7 @@ export function TeamForm({ team, leagues, onFinished }: TeamFormProps) {
 
       <div className="space-y-1">
         <Label htmlFor="logoUrl">Logo URL</Label>
-        <Input id="logoUrl" name="logoUrl" defaultValue={team?.logoUrl} required type="url" />
+        <Input id="logoUrl" name="logoUrl" defaultValue={team?.logoUrl} type="url" placeholder="https://example.com/logo.png" />
         {state?.errors?.logoUrl && <p className="text-sm text-destructive">{state.errors.logoUrl[0]}</p>}
       </div>
 

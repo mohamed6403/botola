@@ -15,7 +15,7 @@ import { deleteSession, setSession, verifyCredentials } from './auth';
 const teamSchema = z.object({
   id: z.string().optional(),
   name: z.string().min(2, 'Team name must be at least 2 characters'),
-  logoUrl: z.string().url('Please enter a valid URL for the logo'),
+  logoUrl: z.string().url('Please enter a valid URL for the logo').optional().or(z.literal('')),
   league: z.string().min(1, 'Please select a league'),
   wins: z.coerce.number().min(0, 'Wins cannot be negative'),
   draws: z.coerce.number().min(0, 'Draws cannot be negative'),
@@ -33,14 +33,18 @@ export async function saveTeam(prevState: any, formData: FormData) {
   
   const { id, ...teamData } = validatedFields.data;
 
+  if (!teamData.logoUrl) {
+    teamData.logoUrl = `https://picsum.photos/40/40?random=${Date.now()}`;
+  }
+
   try {
     let savedTeam;
     if (id) {
-      savedTeam = await dbUpdateTeam(id, teamData);
+      savedTeam = await dbUpdateTeam(id, teamData as Omit<Parameters<typeof dbUpdateTeam>[1], 'id'>);
     } else {
-      savedTeam = await addTeam(teamData);
+      savedTeam = await addTeam(teamData as Omit<Parameters<typeof addTeam>[0], 'id' | 'gamesPlayed' | 'points'>);
     }
-    revalidatePath('/', 'page'); // Revalidate public page
+    revalidatePath('/', 'page');
     return { success: true, team: savedTeam };
   } catch (error) {
     return { error: 'Failed to save team.' };
@@ -72,7 +76,7 @@ export async function saveLeague(prevState: any, formData: FormData) {
 
   try {
     const newLeague = await addLeague(validatedFields.data);
-    revalidatePath('/', 'page'); // Revalidate public page
+    revalidatePath('/', 'page');
     return { success: true, league: newLeague };
   } catch (error) {
     return { error: 'Failed to save league.' };
