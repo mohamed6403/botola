@@ -1,7 +1,7 @@
 'use client';
 
-import { useFormState, useFormStatus } from 'react-dom';
-import { useEffect } from 'react';
+import { useFormStatus } from 'react-dom';
+import { useActionState, useEffect } from 'react';
 import { saveTeam } from '@/lib/actions';
 import type { Team } from '@/lib/types';
 import { Button } from './ui/button';
@@ -33,7 +33,7 @@ function SubmitButton({ team }: { team: Team | null }) {
 }
 
 export function TeamForm({ team, onFinished }: TeamFormProps) {
-  const [state, formAction] = useFormState(saveTeam, null);
+  const [state, formAction] = useActionState(saveTeam, null);
   const { toast } = useToast();
 
   useEffect(() => {
