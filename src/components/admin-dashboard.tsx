@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { League, Team } from '@/lib/types';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
@@ -31,31 +31,49 @@ import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { LeagueForm } from './league-form';
+import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { Skeleton } from './ui/skeleton';
 
-interface AdminDashboardProps {
-  initialTeams: Team[];
-  initialLeagues: League[];
-}
-
-export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardProps) {
-  const [teams, setTeams] = useState(initialTeams);
-  const [leagues, setLeagues] = useState(initialLeagues);
+export function AdminDashboard() {
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [leagues, setLeagues] = useState<League[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isTeamDialogOpen, setIsTeamDialogOpen] = useState(false);
   const [isLeagueDialogOpen, setIsLeagueDialogOpen] = useState(false);
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
   const { toast } = useToast();
+  
+  useEffect(() => {
+    const leaguesQuery = query(collection(db, 'leagues'), orderBy('name'));
+    const leaguesUnsubscribe = onSnapshot(leaguesQuery, (snapshot) => {
+      const leaguesData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as League[];
+      setLeagues(leaguesData);
+      setLoading(false);
+    });
+
+    const teamsQuery = query(collection(db, 'teams'));
+    const teamsUnsubscribe = onSnapshot(teamsQuery, (snapshot) => {
+      const teamsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Team[];
+      setTeams(teamsData);
+    });
+    
+    return () => {
+      leaguesUnsubscribe();
+      teamsUnsubscribe();
+    };
+  }, []);
 
   const handleTeamFormFinished = (savedTeam: Team, isEdit: boolean) => {
-    if (isEdit) {
-      setTeams(teams.map(t => t.id === savedTeam.id ? savedTeam : t));
-    } else {
-      setTeams([...teams, savedTeam]);
-    }
+    // The onSnapshot listener will automatically update the state.
+    // We just need to close the dialog.
     setIsTeamDialogOpen(false);
+    setEditingTeam(null);
   };
-
+  
   const handleLeagueFormFinished = (newLeague: League) => {
-    setLeagues([...leagues, newLeague]);
+    // The onSnapshot listener will automatically update the state.
+    // We just need to close the dialog.
     setIsLeagueDialogOpen(false);
   };
 
@@ -66,7 +84,6 @@ export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardP
     },
     {} as Record<string, Team[]>
   );
-
 
   const handleAddTeamClick = () => {
     setEditingTeam(null);
@@ -81,7 +98,6 @@ export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardP
   const handleDeleteTeam = async (id: string) => {
     try {
       await deleteTeam(id);
-      setTeams(teams.filter(t => t.id !== id));
       toast({
         title: 'Success',
         description: 'Team deleted successfully.',
@@ -97,14 +113,7 @@ export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardP
   
   const handleDeleteLeague = async (id: string) => {
     try {
-      const leagueToDelete = leagues.find(l => l.id === id);
-      if (!leagueToDelete) return;
-
       await deleteLeague(id);
-      
-      setLeagues(leagues.filter(l => l.id !== id));
-      setTeams(teams.filter(t => t.league !== leagueToDelete.name));
-
       toast({
         title: 'Success',
         description: 'League and all its teams deleted successfully.',
@@ -117,6 +126,30 @@ export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardP
       });
     }
   };
+  
+  if (loading) {
+      return (
+          <div className="space-y-6">
+              <Skeleton className="h-12 w-1/3" />
+              <Card>
+                <CardHeader>
+                    <Skeleton className="h-8 w-1/4" />
+                </CardHeader>
+                <CardContent>
+                    <Skeleton className="h-24 w-full" />
+                </CardContent>
+              </Card>
+               <Card>
+                <CardHeader>
+                    <Skeleton className="h-8 w-1/4" />
+                </CardHeader>
+                <CardContent>
+                    <Skeleton className="h-40 w-full" />
+                </CardContent>
+              </Card>
+          </div>
+      )
+  }
 
   return (
     <div className="space-y-6">
@@ -149,7 +182,7 @@ export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardP
                         <TableCell className="text-right">
                           <AlertDialog>
                             <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                              <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive" disabled={leagues.length === 1}>
                                 <Trash2 className="h-4 w-4" />
                               </Button>
                             </AlertDialogTrigger>
@@ -289,7 +322,6 @@ export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardP
            </Card>
         )}
       </div>
-
 
       <Dialog open={isTeamDialogOpen} onOpenChange={setIsTeamDialogOpen}>
         <DialogContent>

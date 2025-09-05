@@ -11,6 +11,7 @@ import {
   deleteLeague as dbDeleteLeague
 } from './data';
 import { deleteSession, setSession, verifyCredentials } from './auth';
+import type { Team } from './types';
 
 const teamSchema = z.object({
   id: z.string().optional().or(z.literal('')),
@@ -40,13 +41,15 @@ export async function saveTeam(prevState: any, formData: FormData) {
   try {
     let savedTeam;
     if (id) {
-      savedTeam = await dbUpdateTeam(id, teamData as Omit<Parameters<typeof dbUpdateTeam>[1], 'id'>);
+      savedTeam = await dbUpdateTeam(id, teamData as Omit<Team, 'id' | 'gamesPlayed' | 'points'>);
     } else {
-      savedTeam = await addTeam(teamData as Omit<Parameters<typeof addTeam>[0], 'id' | 'gamesPlayed' | 'points'>);
+      savedTeam = await addTeam(teamData as Omit<Team, 'id' | 'gamesPlayed' | 'points'>);
     }
+    // Revalidate the public page to show updates
     revalidatePath('/', 'page');
     return { success: true, team: savedTeam };
   } catch (error) {
+    console.error("Failed to save team:", error);
     return { error: 'Failed to save team.' };
   }
 }
@@ -57,6 +60,7 @@ export async function deleteTeam(id: string) {
     revalidatePath('/', 'page');
     revalidatePath('/admin', 'page');
   } catch (error) {
+    console.error("Failed to delete team:", error);
     throw new Error('Failed to delete team.');
   }
 }
@@ -76,9 +80,11 @@ export async function saveLeague(prevState: any, formData: FormData) {
 
   try {
     const newLeague = await addLeague(validatedFields.data);
+    // Revalidate the public page to show updates
     revalidatePath('/', 'page');
     return { success: true, league: newLeague };
   } catch (error) {
+    console.error("Failed to save league:", error);
     return { error: 'Failed to save league.' };
   }
 }
@@ -89,6 +95,7 @@ export async function deleteLeague(id: string) {
     revalidatePath('/', 'page');
     revalidatePath('/admin', 'page');
   } catch (error) {
+    console.error("Failed to delete league:", error);
     throw new Error('Failed to delete league.');
   }
 }

@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { collection, onSnapshot, query, orderBy } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LeagueTable } from '@/components/league-table';
 import type { Team, League } from '@/lib/types';
@@ -14,29 +16,24 @@ export default function Home() {
   const [leagues, setLeagues] = useState<League[]>([]);
   const [loading, setLoading] = useState(true);
 
-  async function fetchData() {
-    try {
-      const [teamsRes, leaguesRes] = await Promise.all([
-        fetch('/api/teams'),
-        fetch('/api/leagues'),
-      ]);
-      const [teamsData, leaguesData] = await Promise.all([
-        teamsRes.json(),
-        leaguesRes.json(),
-      ]);
-      setTeams(teamsData);
-      setLeagues(leaguesData);
-    } catch (error) {
-      console.error("Failed to fetch data:", error);
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    fetchData();
-    const interval = setInterval(fetchData, 5000); // Poll every 5 seconds
-    return () => clearInterval(interval);
+    const leaguesQuery = query(collection(db, 'leagues'), orderBy('name'));
+    const leaguesUnsubscribe = onSnapshot(leaguesQuery, (snapshot) => {
+      const leaguesData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as League[];
+      setLeagues(leaguesData);
+      setLoading(false);
+    });
+
+    const teamsQuery = query(collection(db, 'teams'));
+    const teamsUnsubscribe = onSnapshot(teamsQuery, (snapshot) => {
+      const teamsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Team[];
+      setTeams(teamsData);
+    });
+    
+    return () => {
+      leaguesUnsubscribe();
+      teamsUnsubscribe();
+    };
   }, []);
 
   const teamsByLeague = leagues.reduce(
@@ -49,7 +46,7 @@ export default function Home() {
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      <header className="bg-card border-b sticky top-0 z-20">
+       <header className="bg-card border-b sticky top-0 z-20">
         <div className="container mx-auto flex h-16 items-center justify-between px-4">
           <Link
             href="/"
@@ -58,6 +55,11 @@ export default function Home() {
             <Shield className="h-7 w-7" />
             <span>Gridiron Standings</span>
           </Link>
+          <div className="flex items-center gap-4">
+            <Link href="/admin" className="text-sm font-medium text-muted-foreground hover:text-primary">
+              Admin Panel
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -99,7 +101,7 @@ export default function Home() {
           </Card>
         ) : (
           <Card className="flex items-center justify-center h-60">
-            <p className="text-muted-foreground">No leagues available.</p>
+            <p className="text-muted-foreground">No leagues available. Add one in the admin panel to get started.</p>
           </Card>
         )}
       </main>
