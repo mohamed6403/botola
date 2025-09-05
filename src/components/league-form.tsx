@@ -8,9 +8,10 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { useToast } from '@/hooks/use-toast';
+import type { League } from '@/lib/types';
 
 interface LeagueFormProps {
-  onFinished: () => void;
+  onFinished: (league: League) => void;
 }
 
 function SubmitButton() {
@@ -28,12 +29,12 @@ export function LeagueForm({ onFinished }: LeagueFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (state?.success) {
+    if (state?.success && state.league) {
       toast({
         title: 'Success!',
         description: `League added successfully.`,
       });
-      onFinished();
+      onFinished(state.league);
     } else if (state?.error) {
        toast({
         variant: 'destructive',

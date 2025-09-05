@@ -34,13 +34,14 @@ export async function saveTeam(prevState: any, formData: FormData) {
   const { id, ...teamData } = validatedFields.data;
 
   try {
+    let savedTeam;
     if (id) {
-      await dbUpdateTeam(id, teamData);
+      savedTeam = await dbUpdateTeam(id, teamData);
     } else {
-      await addTeam(teamData);
+      savedTeam = await addTeam(teamData);
     }
-    revalidatePath('/', 'page');
-    return { success: true };
+    revalidatePath('/', 'page'); // Revalidate public page
+    return { success: true, team: savedTeam };
   } catch (error) {
     return { error: 'Failed to save team.' };
   }
@@ -70,9 +71,9 @@ export async function saveLeague(prevState: any, formData: FormData) {
   }
 
   try {
-    await addLeague(validatedFields.data);
-    revalidatePath('/', 'page');
-    return { success: true };
+    const newLeague = await addLeague(validatedFields.data);
+    revalidatePath('/', 'page'); // Revalidate public page
+    return { success: true, league: newLeague };
   } catch (error) {
     return { error: 'Failed to save league.' };
   }

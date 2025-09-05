@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { League, Team } from '@/lib/types';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
@@ -31,6 +31,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { LeagueForm } from './league-form';
+import { useRouter } from 'next/navigation';
 
 interface AdminDashboardProps {
   initialTeams: Team[];
@@ -38,12 +39,35 @@ interface AdminDashboardProps {
 }
 
 export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardProps) {
-  const [teams] = useState(initialTeams);
-  const [leagues] = useState(initialLeagues);
+  const [teams, setTeams] = useState(initialTeams);
+  const [leagues, setLeagues] = useState(initialLeagues);
   const [isTeamDialogOpen, setIsTeamDialogOpen] = useState(false);
   const [isLeagueDialogOpen, setIsLeagueDialogOpen] = useState(false);
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
   const { toast } = useToast();
+  const router = useRouter();
+
+  useEffect(() => {
+    setTeams(initialTeams);
+  }, [initialTeams]);
+
+  useEffect(() => {
+    setLeagues(initialLeagues);
+  }, [initialLeagues]);
+
+  const handleTeamFormFinished = (savedTeam: Team, isEdit: boolean) => {
+    if (isEdit) {
+      setTeams(teams.map(t => t.id === savedTeam.id ? savedTeam : t));
+    } else {
+      setTeams([...teams, savedTeam]);
+    }
+    setIsTeamDialogOpen(false);
+  };
+
+  const handleLeagueFormFinished = (newLeague: League) => {
+    setLeagues([...leagues, newLeague]);
+    setIsLeagueDialogOpen(false);
+  };
 
   const teamsByLeague = leagues.reduce(
     (acc, league) => {
@@ -71,6 +95,7 @@ export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardP
         title: 'Success',
         description: 'Team deleted successfully.',
       });
+      // No need to manually update state, revalidation will trigger a re-render
     } catch (error) {
       toast({
         variant: 'destructive',
@@ -87,6 +112,7 @@ export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardP
         title: 'Success',
         description: 'League and all its teams deleted successfully.',
       });
+       // No need to manually update state, revalidation will trigger a re-render
     } catch (error) {
       toast({
         variant: 'destructive',
@@ -166,100 +192,106 @@ export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardP
       <div>
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-2xl font-bold">Team Management</h2>
-          <Button onClick={handleAddTeamClick}>
+          <Button onClick={handleAddTeamClick} disabled={leagues.length === 0}>
             <PlusCircle className="mr-2 h-4 w-4" />
             Add Team
           </Button>
         </div>
-        <Tabs defaultValue={leagues[0]?.name}>
-          <TabsList>
-              {leagues.map(league => <TabsTrigger key={league.id} value={league.name}>{league.name}</TabsTrigger>)}
-          </TabsList>
-          {leagues.map(league => (
-              <TabsContent key={league.id} value={league.name}>
-                  <Card>
-                      <CardHeader>
-                          <CardTitle>{league.name} Teams</CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                      <div className="overflow-x-auto">
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>Team</TableHead>
-                              <TableHead className="text-center">W</TableHead>
-                              <TableHead className="text-center">D</TableHead>
-                              <TableHead className="text-center">L</TableHead>
-                              <TableHead className="text-center">Pts</TableHead>
-                              <TableHead className="text-right">Actions</TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {teamsByLeague[league.name]?.length > 0 ? (
-                              teamsByLeague[league.name].map((team) => (
-                                <TableRow key={team.id}>
-                                  <TableCell>
-                                    <div className="flex items-center gap-3">
-                                      <Image
-                                        src={team.logoUrl}
-                                        alt={`${team.name} logo`}
-                                        width={24}
-                                        height={24}
-                                        className="rounded-full"
-                                        data-ai-hint="team logo"
-                                      />
-                                      <span className="font-medium">{team.name}</span>
-                                    </div>
-                                  </TableCell>
-                                  <TableCell className="text-center">{team.wins}</TableCell>
-                                  <TableCell className="text-center">{team.draws}</TableCell>
-                                  <TableCell className="text-center">{team.losses}</TableCell>
-                                  <TableCell className="text-center font-bold">{team.points}</TableCell>
-                                  <TableCell className="text-right">
-                                    <div className="flex gap-2 justify-end">
-                                      <Button variant="ghost" size="icon" onClick={() => handleEditTeamClick(team)}>
-                                        <Edit className="h-4 w-4" />
-                                      </Button>
-                                      <AlertDialog>
-                                        <AlertDialogTrigger asChild>
-                                          <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
-                                            <Trash2 className="h-4 w-4" />
-                                          </Button>
-                                        </AlertDialogTrigger>
-                                        <AlertDialogContent>
-                                          <AlertDialogHeader>
-                                            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                                            <AlertDialogDescription>
-                                              This action cannot be undone. This will permanently delete the team "{team.name}".
-                                            </AlertDialogDescription>
-                                          </AlertDialogHeader>
-                                          <AlertDialogFooter>
-                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                            <AlertDialogAction onClick={() => handleDeleteTeam(team.id)} className="bg-destructive hover:bg-destructive/90">
-                                              Delete
-                                            </AlertDialogAction>
-                                          </AlertDialogFooter>
-                                        </AlertDialogContent>
-                                      </AlertDialog>
-                                    </div>
+        {leagues.length > 0 ? (
+          <Tabs defaultValue={leagues[0]?.name}>
+            <TabsList>
+                {leagues.map(league => <TabsTrigger key={league.id} value={league.name}>{league.name}</TabsTrigger>)}
+            </TabsList>
+            {leagues.map(league => (
+                <TabsContent key={league.id} value={league.name}>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>{league.name} Teams</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                        <div className="overflow-x-auto">
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>Team</TableHead>
+                                <TableHead className="text-center">W</TableHead>
+                                <TableHead className="text-center">D</TableHead>
+                                <TableHead className="text-center">L</TableHead>
+                                <TableHead className="text-center">Pts</TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {teamsByLeague[league.name]?.length > 0 ? (
+                                teamsByLeague[league.name].map((team) => (
+                                  <TableRow key={team.id}>
+                                    <TableCell>
+                                      <div className="flex items-center gap-3">
+                                        <Image
+                                          src={team.logoUrl}
+                                          alt={`${team.name} logo`}
+                                          width={24}
+                                          height={24}
+                                          className="rounded-full"
+                                          data-ai-hint="team logo"
+                                        />
+                                        <span className="font-medium">{team.name}</span>
+                                      </div>
+                                    </TableCell>
+                                    <TableCell className="text-center">{team.wins}</TableCell>
+                                    <TableCell className="text-center">{team.draws}</TableCell>
+                                    <TableCell className="text-center">{team.losses}</TableCell>
+                                    <TableCell className="text-center font-bold">{team.points}</TableCell>
+                                    <TableCell className="text-right">
+                                      <div className="flex gap-2 justify-end">
+                                        <Button variant="ghost" size="icon" onClick={() => handleEditTeamClick(team)}>
+                                          <Edit className="h-4 w-4" />
+                                        </Button>
+                                        <AlertDialog>
+                                          <AlertDialogTrigger asChild>
+                                            <Button variant="ghost" size="icon" className="text-destructive hover:text-destructive">
+                                              <Trash2 className="h-4 w-4" />
+                                            </Button>
+                                          </AlertDialogTrigger>
+                                          <AlertDialogContent>
+                                            <AlertDialogHeader>
+                                              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                                              <AlertDialogDescription>
+                                                This action cannot be undone. This will permanently delete the team "{team.name}".
+                                              </AlertDialogDescription>
+                                            </AlertDialogHeader>
+                                            <AlertDialogFooter>
+                                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                              <AlertDialogAction onClick={() => handleDeleteTeam(team.id)} className="bg-destructive hover:bg-destructive/90">
+                                                Delete
+                                              </AlertDialogAction>
+                                            </AlertDialogFooter>
+                                          </AlertDialogContent>
+                                        </AlertDialog>
+                                      </div>
+                                    </TableCell>
+                                  </TableRow>
+                                ))
+                              ) : (
+                                <TableRow>
+                                  <TableCell colSpan={6} className="text-center h-24">
+                                    No teams in this league.
                                   </TableCell>
                                 </TableRow>
-                              ))
-                            ) : (
-                              <TableRow>
-                                <TableCell colSpan={6} className="text-center h-24">
-                                  No teams in this league.
-                                </TableCell>
-                              </TableRow>
-                            )}
-                          </TableBody>
-                        </Table>
-                        </div>
-                      </CardContent>
-                  </Card>
-              </TabsContent>
-          ))}
-        </Tabs>
+                              )}
+                            </TableBody>
+                          </Table>
+                          </div>
+                        </CardContent>
+                    </Card>
+                </TabsContent>
+            ))}
+          </Tabs>
+        ) : (
+           <Card className="flex items-center justify-center h-60">
+             <p className="text-muted-foreground">Create a league to start adding teams.</p>
+           </Card>
+        )}
       </div>
 
 
@@ -268,7 +300,7 @@ export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardP
           <DialogHeader>
             <DialogTitle>{editingTeam ? 'Edit Team' : 'Add New Team'}</DialogTitle>
           </DialogHeader>
-          <TeamForm leagues={leagues} team={editingTeam} onFinished={() => setIsTeamDialogOpen(false)} />
+          <TeamForm leagues={leagues} team={editingTeam} onFinished={handleTeamFormFinished} />
         </DialogContent>
       </Dialog>
       
@@ -277,7 +309,7 @@ export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardP
           <DialogHeader>
             <DialogTitle>Add New League</DialogTitle>
           </DialogHeader>
-          <LeagueForm onFinished={() => setIsLeagueDialogOpen(false)} />
+          <LeagueForm onFinished={handleLeagueFormFinished} />
         </DialogContent>
       </Dialog>
     </div>

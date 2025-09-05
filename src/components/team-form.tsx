@@ -21,7 +21,7 @@ import { AlertCircle } from 'lucide-react';
 interface TeamFormProps {
   team: Team | null;
   leagues: League[];
-  onFinished: () => void;
+  onFinished: (team: Team, isEdit: boolean) => void;
 }
 
 function SubmitButton({ team }: { team: Team | null }) {
@@ -39,12 +39,12 @@ export function TeamForm({ team, leagues, onFinished }: TeamFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    if (state?.success) {
+    if (state?.success && state.team) {
       toast({
         title: 'Success!',
         description: `Team ${team ? 'updated' : 'added'} successfully.`,
       });
-      onFinished();
+      onFinished(state.team, !!team);
     } else if (state?.error) {
        toast({
         variant: 'destructive',
@@ -53,6 +53,13 @@ export function TeamForm({ team, leagues, onFinished }: TeamFormProps) {
       });
     }
   }, [state, onFinished, toast, team]);
+  
+  useEffect(() => {
+    if (state?.success) {
+      formRef.current?.reset();
+    }
+  }, [state?.success]);
+
 
   return (
     <form ref={formRef} action={formAction} className="space-y-4">
@@ -72,7 +79,7 @@ export function TeamForm({ team, leagues, onFinished }: TeamFormProps) {
 
       <div className="space-y-1">
         <Label htmlFor="league">League</Label>
-        <Select name="league" defaultValue={team?.league}>
+        <Select name="league" defaultValue={team?.league ?? leagues[0]?.name}>
           <SelectTrigger>
             <SelectValue placeholder="Select a league" />
           </SelectTrigger>
