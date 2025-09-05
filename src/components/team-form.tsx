@@ -1,9 +1,9 @@
 'use client';
 
 import { useFormStatus } from 'react-dom';
-import { useActionState, useEffect } from 'react';
+import { useActionState, useEffect, useRef } from 'react';
 import { saveTeam } from '@/lib/actions';
-import type { Team } from '@/lib/types';
+import type { League, Team } from '@/lib/types';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -20,6 +20,7 @@ import { AlertCircle } from 'lucide-react';
 
 interface TeamFormProps {
   team: Team | null;
+  leagues: League[];
   onFinished: () => void;
 }
 
@@ -32,9 +33,10 @@ function SubmitButton({ team }: { team: Team | null }) {
   );
 }
 
-export function TeamForm({ team, onFinished }: TeamFormProps) {
+export function TeamForm({ team, leagues, onFinished }: TeamFormProps) {
   const [state, formAction] = useActionState(saveTeam, null);
   const { toast } = useToast();
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     if (state?.success) {
@@ -53,8 +55,8 @@ export function TeamForm({ team, onFinished }: TeamFormProps) {
   }, [state, onFinished, toast, team]);
 
   return (
-    <form action={formAction} className="space-y-4">
-      {team && <input type="hidden" name="id" value={team.id} />}
+    <form ref={formRef} action={formAction} className="space-y-4">
+      <input type="hidden" name="id" value={team?.id || ''} />
       
       <div className="space-y-1">
         <Label htmlFor="name">Team Name</Label>
@@ -75,9 +77,11 @@ export function TeamForm({ team, onFinished }: TeamFormProps) {
             <SelectValue placeholder="Select a league" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="La Liga">La Liga</SelectItem>
-            <SelectItem value="Premier League">Premier League</SelectItem>
-            <SelectItem value="Champions League">Champions League</SelectItem>
+            {leagues.map((league) => (
+              <SelectItem key={league.id} value={league.name}>
+                {league.name}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
         {state?.errors?.league && <p className="text-sm text-destructive">{state.errors.league[0]}</p>}

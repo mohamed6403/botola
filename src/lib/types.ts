@@ -1,10 +1,13 @@
-export type League = 'La Liga' | 'Premier League' | 'Champions League';
+export type League = {
+  id: string;
+  name: string;
+};
 
 export type Team = {
   id: string;
   name: string;
   logoUrl: string;
-  league: League;
+  league: League['name'];
   wins: number;
   draws: number;
   losses: number;

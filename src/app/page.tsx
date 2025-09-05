@@ -1,4 +1,4 @@
-import { getTeams } from '@/lib/data';
+import { getLeagues, getTeams } from '@/lib/data';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LeagueTable } from '@/components/league-table';
 import type { League, Team } from '@/lib/types';
@@ -8,14 +8,14 @@ import { Button } from '@/components/ui/button';
 
 export default async function Home() {
   const teams = await getTeams();
-  const leagues: League[] = ['La Liga', 'Premier League', 'Champions League'];
+  const leagues = await getLeagues();
 
   const teamsByLeague = leagues.reduce(
     (acc, league) => {
-      acc[league] = teams.filter((team) => team.league === league);
+      acc[league.name] = teams.filter((team) => team.league === league.name);
       return acc;
     },
-    {} as Record<League, Team[]>
+    {} as Record<string, Team[]>
   );
 
   return (
@@ -32,17 +32,17 @@ export default async function Home() {
 
         <Card>
           <CardContent className="p-2 sm:p-4">
-            <Tabs defaultValue="La Liga" className="w-full">
+            <Tabs defaultValue={leagues[0]?.name} className="w-full">
               <TabsList className="grid w-full grid-cols-1 sm:grid-cols-3 h-auto sm:h-10">
                 {leagues.map((league) => (
-                  <TabsTrigger key={league} value={league}>
-                    {league}
+                  <TabsTrigger key={league.id} value={league.name}>
+                    {league.name}
                   </TabsTrigger>
                 ))}
               </TabsList>
               {leagues.map((league) => (
-                <TabsContent key={league} value={league} className="mt-4">
-                  <LeagueTable teams={teamsByLeague[league]} />
+                <TabsContent key={league.id} value={league.name} className="mt-4">
+                  <LeagueTable teams={teamsByLeague[league.name] || []} />
                 </TabsContent>
               ))}
             </Tabs>

@@ -3,14 +3,20 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { addTeam, deleteTeam as dbDeleteTeam, updateTeam as dbUpdateTeam } from './data';
+import { 
+  addTeam, 
+  deleteTeam as dbDeleteTeam, 
+  updateTeam as dbUpdateTeam,
+  addLeague,
+  deleteLeague as dbDeleteLeague
+} from './data';
 import { deleteSession, setSession, verifyCredentials } from './auth';
 
 const teamSchema = z.object({
   id: z.string().optional(),
   name: z.string().min(2, 'Team name must be at least 2 characters'),
   logoUrl: z.string().url('Please enter a valid URL for the logo'),
-  league: z.enum(['La Liga', 'Premier League', 'Champions League']),
+  league: z.string().min(1, 'Please select a league'),
   wins: z.coerce.number().min(0, 'Wins cannot be negative'),
   draws: z.coerce.number().min(0, 'Draws cannot be negative'),
   losses: z.coerce.number().min(0, 'Losses cannot be negative'),
@@ -51,6 +57,40 @@ export async function deleteTeam(id: string) {
   }
 }
 
+const leagueSchema = z.object({
+  name: z.string().min(2, 'League name must be at least 2 characters'),
+});
+
+export async function saveLeague(prevState: any, formData: FormData) {
+  const validatedFields = leagueSchema.safeParse(Object.fromEntries(formData.entries()));
+
+  if (!validatedFields.success) {
+    return {
+      errors: validatedFields.error.flatten().fieldErrors,
+    };
+  }
+
+  try {
+    await addLeague(validatedFields.data);
+    revalidatePath('/admin');
+    revalidatePath('/');
+    return { success: true };
+  } catch (error) {
+    return { error: 'Failed to save league.' };
+  }
+}
+
+export async function deleteLeague(id: string) {
+  try {
+    await dbDeleteLeague(id);
+    revalidatePath('/admin');
+    revalidatePath('/');
+  } catch (error) {
+    throw new Error('Failed to delete league.');
+  }
+}
+
+
 const loginSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1, 'Password is required'),
@@ -65,7 +105,7 @@ export async function handleLogin(prevState: any, formData: FormData) {
 
   const { email, password } = validatedFields.data;
   
-  if (verifyCredentials(email, password)) {
+  if (await verifyCredentials(email, password)) {
     await setSession(email);
     redirect('/admin');
   } else {

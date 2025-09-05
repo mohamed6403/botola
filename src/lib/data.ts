@@ -1,5 +1,12 @@
 import type { Team, League } from './types';
 
+// In-memory store for leagues
+let leagues: League[] = [
+  { id: '1', name: 'La Liga' },
+  { id: '2', name: 'Premier League' },
+  { id: '3', name: 'Champions League' },
+];
+
 // In-memory store for teams
 let teams: Team[] = [
   // La Liga
@@ -24,6 +31,33 @@ let teams: Team[] = [
 // Simulate network delay
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
+// League functions
+export async function getLeagues(): Promise<League[]> {
+  await delay(50);
+  return leagues;
+}
+
+export async function addLeague(leagueData: Omit<League, 'id'>): Promise<League> {
+  await delay(100);
+  const newLeague: League = {
+    ...leagueData,
+    id: Date.now().toString(),
+  };
+  leagues.push(newLeague);
+  return newLeague;
+}
+
+export async function deleteLeague(id: string): Promise<boolean> {
+  await delay(100);
+  const initialLength = leagues.length;
+  // Also remove teams in this league
+  teams = teams.filter(team => team.league !== leagues.find(l => l.id === id)?.name);
+  leagues = leagues.filter(league => league.id !== id);
+  return leagues.length < initialLength;
+}
+
+
+// Team functions
 export async function getTeams(): Promise<Team[]> {
   await delay(100);
   return teams;
