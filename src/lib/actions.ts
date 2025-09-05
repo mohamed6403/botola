@@ -13,7 +13,7 @@ import {
 import { deleteSession, setSession, verifyCredentials } from './auth';
 
 const teamSchema = z.object({
-  id: z.string().optional(),
+  id: z.string().optional().or(z.literal('')),
   name: z.string().min(2, 'Team name must be at least 2 characters'),
   logoUrl: z.string().url('Please enter a valid URL for the logo').optional().or(z.literal('')),
   league: z.string().min(1, 'Please select a league'),

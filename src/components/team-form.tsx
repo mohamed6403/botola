@@ -63,7 +63,7 @@ export function TeamForm({ team, leagues, onFinished }: TeamFormProps) {
 
   return (
     <form ref={formRef} action={formAction} className="space-y-4">
-      <input type="hidden" name="id" value={team?.id || ''} />
+      {team?.id && <input type="hidden" name="id" value={team.id} />}
       
       <div className="space-y-1">
         <Label htmlFor="name">Team Name</Label>
