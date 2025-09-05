@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import type { League, Team } from '@/lib/types';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
@@ -31,7 +31,6 @@ import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
 import { LeagueForm } from './league-form';
-import { useRouter } from 'next/navigation';
 
 interface AdminDashboardProps {
   initialTeams: Team[];
@@ -45,15 +44,6 @@ export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardP
   const [isLeagueDialogOpen, setIsLeagueDialogOpen] = useState(false);
   const [editingTeam, setEditingTeam] = useState<Team | null>(null);
   const { toast } = useToast();
-  const router = useRouter();
-
-  useEffect(() => {
-    setTeams(initialTeams);
-  }, [initialTeams]);
-
-  useEffect(() => {
-    setLeagues(initialLeagues);
-  }, [initialLeagues]);
 
   const handleTeamFormFinished = (savedTeam: Team, isEdit: boolean) => {
     if (isEdit) {
@@ -71,7 +61,7 @@ export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardP
 
   const teamsByLeague = leagues.reduce(
     (acc, league) => {
-      acc[league.name] = teams.filter((team) => team.league === league.name);
+      acc[league.name] = teams.filter((team) => team.league === league.name).sort((a, b) => b.points - a.points);
       return acc;
     },
     {} as Record<string, Team[]>
@@ -91,11 +81,11 @@ export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardP
   const handleDeleteTeam = async (id: string) => {
     try {
       await deleteTeam(id);
+      setTeams(teams.filter(t => t.id !== id));
       toast({
         title: 'Success',
         description: 'Team deleted successfully.',
       });
-      // No need to manually update state, revalidation will trigger a re-render
     } catch (error) {
       toast({
         variant: 'destructive',
@@ -107,12 +97,18 @@ export function AdminDashboard({ initialTeams, initialLeagues }: AdminDashboardP
   
   const handleDeleteLeague = async (id: string) => {
     try {
+      const leagueToDelete = leagues.find(l => l.id === id);
+      if (!leagueToDelete) return;
+
       await deleteLeague(id);
+      
+      setLeagues(leagues.filter(l => l.id !== id));
+      setTeams(teams.filter(t => t.league !== leagueToDelete.name));
+
       toast({
         title: 'Success',
         description: 'League and all its teams deleted successfully.',
       });
-       // No need to manually update state, revalidation will trigger a re-render
     } catch (error) {
       toast({
         variant: 'destructive',
