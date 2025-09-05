@@ -1,17 +1,27 @@
 'use client';
 
 import { useFormStatus } from 'react-dom';
-import {  useEffect, useRef } from 'react';
-import { useActionState } from 'react';
+import { useRef, useState } from 'react';
 import { saveLeague } from '@/lib/actions';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { useToast } from '@/hooks/use-toast';
 import type { League } from '@/lib/types';
+import { Alert, AlertDescription, AlertTitle } from './ui/alert';
+import { AlertCircle } from 'lucide-react';
 
 interface LeagueFormProps {
   onFinished: (league: League) => void;
+}
+
+interface FormState {
+  errors?: {
+    name?: string[];
+  };
+  error?: string;
+  success?: boolean;
+  league?: League;
 }
 
 function SubmitButton() {
@@ -24,39 +34,48 @@ function SubmitButton() {
 }
 
 export function LeagueForm({ onFinished }: LeagueFormProps) {
-  const [state, formAction] = useActionState(saveLeague, null);
   const { toast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
+  const [state, setState] = useState<FormState | null>(null);
 
-  useEffect(() => {
-    if (state?.success && state.league) {
+  const handleAction = async (formData: FormData) => {
+    const result = await saveLeague(null, formData);
+    setState(result);
+
+    if (result.success && result.league) {
       toast({
         title: 'Success!',
-        description: `League added successfully.`,
+        description: 'League added successfully.',
       });
-      onFinished(state.league);
-    } else if (state?.error) {
-       toast({
+      formRef.current?.reset();
+      onFinished(result.league);
+    } else if (result.error) {
+      toast({
         variant: 'destructive',
         title: 'An error occurred',
-        description: state.error,
+        description: result.error,
       });
     }
-  }, [state, onFinished, toast]);
-  
-  useEffect(() => {
-    if (state?.success) {
-      formRef.current?.reset();
-    }
-  }, [state?.success]);
+  };
 
   return (
-    <form ref={formRef} action={formAction} className="space-y-4">
+    <form ref={formRef} action={handleAction} className="space-y-4">
       <div className="space-y-1">
         <Label htmlFor="name">League Name</Label>
         <Input id="name" name="name" required />
         {state?.errors?.name && <p className="text-sm text-destructive">{state.errors.name[0]}</p>}
       </div>
+
+       {state?.error && (
+         <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Error</AlertTitle>
+            <AlertDescription>
+                {state.error}
+            </AlertDescription>
+        </Alert>
+      )}
+
       <SubmitButton />
     </form>
   );

@@ -23,35 +23,68 @@ const teamSchema = z.object({
   losses: z.coerce.number().min(0, 'Losses cannot be negative'),
 });
 
-export async function saveTeam(prevState: any, formData: FormData) {
-  const validatedFields = teamSchema.safeParse(Object.fromEntries(formData.entries()));
+type SaveTeamState = {
+  errors?: {
+    name?: string[];
+    logoUrl?: string[];
+    league?: string[];
+    wins?: string[];
+    draws?: string[];
+    losses?: string[];
+  };
+  error?: string;
+  success?: boolean;
+  team?: Team;
+};
 
-  if (!validatedFields.success) {
-    return {
-      errors: validatedFields.error.flatten().fieldErrors,
-    };
-  }
+
+export async function saveTeam(prevState: any, formData: FormData): Promise<SaveTeamState> {
+  const rawData = Object.fromEntries(formData.entries());
   
-  const { id, ...teamData } = validatedFields.data;
+  // If editing, the ID will be present
+  if (rawData.id) {
+     const validatedFields = teamSchema.safeParse(rawData);
+      if (!validatedFields.success) {
+        return {
+          errors: validatedFields.error.flatten().fieldErrors,
+        };
+      }
+      const { id, ...teamData } = validatedFields.data;
 
-  try {
-    if (!teamData.logoUrl) {
-      teamData.logoUrl = `https://picsum.photos/40/40?random=${Date.now()}`;
-    }
+      if (!teamData.logoUrl) {
+          teamData.logoUrl = `https://picsum.photos/40/40?random=${Date.now()}`;
+      }
 
-    let savedTeam;
-    if (id) {
-      savedTeam = await dbUpdateTeam(id, teamData as Omit<Team, 'id' | 'gamesPlayed' | 'points'>);
-    } else {
-      savedTeam = await addTeam(teamData as Omit<Team, 'id' | 'gamesPlayed' | 'points'>);
-    }
-    // Revalidate the public page to show updates
-    revalidatePath('/', 'page');
-    // We don't revalidate /admin to prevent redirection
-    return { success: true, team: savedTeam };
-  } catch (error) {
-    console.error("Failed to save team:", error);
-    return { error: 'Failed to save team.' };
+      try {
+        const savedTeam = await dbUpdateTeam(id!, teamData as Omit<Team, 'id' | 'gamesPlayed' | 'points'>);
+        revalidatePath('/', 'page');
+        return { success: true, team: savedTeam! };
+      } catch (error) {
+        console.error("Failed to update team:", error);
+        return { error: 'Failed to update team.' };
+      }
+
+  } else { // Otherwise, creating a new team
+      const validatedFields = teamSchema.safeParse(rawData);
+      if (!validatedFields.success) {
+        return {
+          errors: validatedFields.error.flatten().fieldErrors,
+        };
+      }
+      
+      const { id, ...teamData } = validatedFields.data;
+       if (!teamData.logoUrl) {
+          teamData.logoUrl = `https://picsum.photos/40/40?random=${Date.now()}`;
+      }
+
+      try {
+        const savedTeam = await addTeam(teamData as Omit<Team, 'id' | 'gamesPlayed' | 'points'>);
+        revalidatePath('/', 'page');
+        return { success: true, team: savedTeam };
+      } catch (error) {
+        console.error("Failed to create team:", error);
+        return { error: 'Failed to create team.' };
+      }
   }
 }
 
@@ -82,7 +115,6 @@ export async function saveLeague(prevState: any, formData: FormData) {
   try {
     const newLeague = await addLeague(validatedFields.data);
     revalidatePath('/', 'page');
-    // We don't revalidate /admin to prevent redirection
     return { success: true, league: newLeague };
   } catch (error) {
     console.error("Failed to save league:", error);
