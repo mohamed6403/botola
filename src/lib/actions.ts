@@ -14,7 +14,7 @@ import { deleteSession, setSession, verifyCredentials } from './auth';
 import type { Team } from './types';
 
 const teamSchema = z.object({
-  id: z.string().optional().or(z.literal('')),
+  id: z.string().optional(),
   name: z.string().min(2, 'Team name must be at least 2 characters'),
   logoUrl: z.string().url('Please enter a valid URL for the logo').optional().or(z.literal('')),
   league: z.string().min(1, 'Please select a league'),
@@ -47,6 +47,7 @@ export async function saveTeam(prevState: any, formData: FormData) {
     }
     // Revalidate the public page to show updates
     revalidatePath('/', 'page');
+    // We don't revalidate /admin to prevent redirection
     return { success: true, team: savedTeam };
   } catch (error) {
     console.error("Failed to save team:", error);
@@ -80,8 +81,8 @@ export async function saveLeague(prevState: any, formData: FormData) {
 
   try {
     const newLeague = await addLeague(validatedFields.data);
-    // Revalidate the public page to show updates
     revalidatePath('/', 'page');
+    // We don't revalidate /admin to prevent redirection
     return { success: true, league: newLeague };
   } catch (error) {
     console.error("Failed to save league:", error);

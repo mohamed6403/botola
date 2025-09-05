@@ -22,12 +22,17 @@ export default function Home() {
       const leaguesData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as League[];
       setLeagues(leaguesData);
       setLoading(false);
+    }, (error) => {
+      console.error("Error fetching leagues:", error);
+      setLoading(false);
     });
 
     const teamsQuery = query(collection(db, 'teams'));
     const teamsUnsubscribe = onSnapshot(teamsQuery, (snapshot) => {
       const teamsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Team[];
       setTeams(teamsData);
+    }, (error) => {
+      console.error("Error fetching teams:", error);
     });
     
     return () => {
@@ -55,11 +60,6 @@ export default function Home() {
             <Shield className="h-7 w-7" />
             <span>Gridiron Standings</span>
           </Link>
-          <div className="flex items-center gap-4">
-            <Link href="/admin" className="text-sm font-medium text-muted-foreground hover:text-primary">
-              Admin Panel
-            </Link>
-          </div>
         </div>
       </header>
 

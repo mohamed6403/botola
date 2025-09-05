@@ -50,12 +50,17 @@ export function AdminDashboard() {
       const leaguesData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as League[];
       setLeagues(leaguesData);
       setLoading(false);
+    }, (error) => {
+      console.error("Error fetching leagues:", error);
+      setLoading(false);
     });
 
     const teamsQuery = query(collection(db, 'teams'));
     const teamsUnsubscribe = onSnapshot(teamsQuery, (snapshot) => {
       const teamsData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Team[];
       setTeams(teamsData);
+    }, (error) => {
+      console.error("Error fetching teams:", error);
     });
     
     return () => {
@@ -64,16 +69,12 @@ export function AdminDashboard() {
     };
   }, []);
 
-  const handleTeamFormFinished = (savedTeam: Team, isEdit: boolean) => {
-    // The onSnapshot listener will automatically update the state.
-    // We just need to close the dialog.
+  const handleTeamFormFinished = () => {
     setIsTeamDialogOpen(false);
     setEditingTeam(null);
   };
   
-  const handleLeagueFormFinished = (newLeague: League) => {
-    // The onSnapshot listener will automatically update the state.
-    // We just need to close the dialog.
+  const handleLeagueFormFinished = () => {
     setIsLeagueDialogOpen(false);
   };
 

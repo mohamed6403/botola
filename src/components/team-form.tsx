@@ -79,7 +79,7 @@ export function TeamForm({ team, leagues, onFinished }: TeamFormProps) {
 
       <div className="space-y-1">
         <Label htmlFor="league">League</Label>
-        <Select name="league" defaultValue={team?.league ?? leagues[0]?.name}>
+        <Select name="league" defaultValue={team?.league ?? leagues[0]?.name} required>
           <SelectTrigger>
             <SelectValue placeholder="Select a league" />
           </SelectTrigger>
