@@ -1,15 +1,43 @@
-import { getLeagues, getTeams } from '@/lib/data';
+'use client';
+
+import { useEffect, useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { LeagueTable } from '@/components/league-table';
-import type { Team } from '@/lib/types';
+import type { Team, League } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
 import Link from 'next/link';
-import { Button } from '@/components/ui/button';
 import { Shield } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
 
-export default async function Home() {
-  const teams = await getTeams();
-  const leagues = await getLeagues();
+export default function Home() {
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [leagues, setLeagues] = useState<League[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  async function fetchData() {
+    try {
+      const [teamsRes, leaguesRes] = await Promise.all([
+        fetch('/api/teams'),
+        fetch('/api/leagues'),
+      ]);
+      const [teamsData, leaguesData] = await Promise.all([
+        teamsRes.json(),
+        leaguesRes.json(),
+      ]);
+      setTeams(teamsData);
+      setLeagues(leaguesData);
+    } catch (error) {
+      console.error("Failed to fetch data:", error);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    fetchData();
+    const interval = setInterval(fetchData, 5000); // Poll every 5 seconds
+    return () => clearInterval(interval);
+  }, []);
 
   const teamsByLeague = leagues.reduce(
     (acc, league) => {
@@ -43,7 +71,14 @@ export default async function Home() {
           </p>
         </div>
 
-        {leagues.length > 0 ? (
+        {loading ? (
+           <Card>
+            <CardContent className="p-2 sm:p-4 space-y-4">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-60 w-full" />
+            </CardContent>
+           </Card>
+        ) : leagues.length > 0 ? (
           <Card>
             <CardContent className="p-2 sm:p-4">
               <Tabs defaultValue={leagues[0]?.name} className="w-full">
