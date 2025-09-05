@@ -39,8 +39,8 @@ export async function saveTeam(prevState: any, formData: FormData) {
     } else {
       await addTeam(teamData);
     }
-    revalidatePath('/admin');
-    revalidatePath('/');
+    revalidatePath('/', 'page');
+    revalidatePath('/admin', 'page');
     return { success: true };
   } catch (error) {
     return { error: 'Failed to save team.' };
@@ -50,8 +50,8 @@ export async function saveTeam(prevState: any, formData: FormData) {
 export async function deleteTeam(id: string) {
   try {
     await dbDeleteTeam(id);
-    revalidatePath('/admin');
-    revalidatePath('/');
+    revalidatePath('/', 'page');
+    revalidatePath('/admin', 'page');
   } catch (error) {
     throw new Error('Failed to delete team.');
   }
@@ -72,8 +72,8 @@ export async function saveLeague(prevState: any, formData: FormData) {
 
   try {
     await addLeague(validatedFields.data);
-    revalidatePath('/admin');
-    revalidatePath('/');
+    revalidatePath('/', 'page');
+    revalidatePath('/admin', 'page');
     return { success: true };
   } catch (error) {
     return { error: 'Failed to save league.' };
@@ -83,8 +83,8 @@ export async function saveLeague(prevState: any, formData: FormData) {
 export async function deleteLeague(id: string) {
   try {
     await dbDeleteLeague(id);
-    revalidatePath('/admin');
-    revalidatePath('/');
+    revalidatePath('/', 'page');
+    revalidatePath('/admin', 'page');
   } catch (error) {
     throw new Error('Failed to delete league.');
   }
